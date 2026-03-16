@@ -9,6 +9,7 @@ export async function POST(request: Request) {
     const datasetName = formData.get("dataset_name") as string;
     const description = formData.get("description") as string;
     const category = formData.get("category") as string || "Other";
+    const clientWallet = formData.get("client_wallet") as string;
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
       id: Date.now().toString(),
       dataset_name: datasetName || file.name,
       description: description || "No description provided.",
-      creator_wallet: shelbyResult.creatorAddress,
+      creator_wallet: clientWallet || shelbyResult.creatorAddress,
       file_type: file.type || "application/octet-stream",
       category,
       size: file.size,

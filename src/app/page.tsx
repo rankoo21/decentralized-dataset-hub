@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Upload, Database, FileText, Package, AlertCircle, Search, Tag, Clock, ArrowRight, LayoutGrid, List } from "lucide-react";
+import { Upload, Database, FileText, Package, AlertCircle, Search, Tag, Clock, ArrowRight, LayoutGrid, List, CheckCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useWallet } from "@aptos-labs/wallet-adapter-react";
@@ -22,6 +22,9 @@ export default function Home() {
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("Other");
   
+  const [toastMessage, setToastMessage] = useState("");
+  const [toastType, setToastType] = useState<"success" | "error">("success");
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [viewMode, setViewMode] = useState<"all" | "my">("all");
@@ -50,6 +53,9 @@ export default function Home() {
     formData.append("dataset_name", datasetName);
     formData.append("description", description);
     formData.append("category", category);
+    if (addressStr) {
+      formData.append("client_wallet", addressStr);
+    }
 
     try {
       const res = await fetch("/api/datasets", {
@@ -58,18 +64,24 @@ export default function Home() {
       });
       const data = await res.json();
       if (data.success) {
-        alert("Success! Your dataset is now stored on Shelby Protocol.");
+        setToastMessage("Success! Your dataset is now stored on Shelby Protocol.");
+        setToastType("success");
         setUploadModal(false);
         setFile(null);
         setDatasetName("");
         setDescription("");
         setCategory("Other");
         fetchDatasets();
+        setTimeout(() => setToastMessage(""), 5000);
       } else {
-        alert("Upload failed: " + data.error);
+        setToastMessage("Upload failed: " + data.error);
+        setToastType("error");
+        setTimeout(() => setToastMessage(""), 5000);
       }
     } catch (err: any) {
-      alert("Error uploading dataset: " + err.message);
+      setToastMessage("Error uploading dataset: " + err.message);
+      setToastType("error");
+      setTimeout(() => setToastMessage(""), 5000);
     } finally {
       setIsUploading(false);
     }
@@ -97,7 +109,30 @@ export default function Home() {
   }, [datasets, viewMode, addressStr, selectedCategory, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white">
+    <div className="min-h-screen bg-[#050505] text-white overflow-hidden relative">
+      {/* Toast Notification */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: -20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className={`fixed top-6 right-6 z-[100] border px-4 py-3 rounded-xl flex items-center space-x-3 shadow-2xl backdrop-blur-md ${
+              toastType === "success" 
+                ? "bg-green-500/10 border-green-500/30 text-green-400"
+                : "bg-red-500/10 border-red-500/30 text-red-400"
+            }`}
+          >
+            {toastType === "success" ? <CheckCircle className="w-5 h-5 flex-shrink-0" /> : <AlertCircle className="w-5 h-5 flex-shrink-0" />}
+            <span className="text-sm font-medium pr-2 max-w-sm">{toastMessage}</span>
+            <button onClick={() => setToastMessage("")} className="text-gray-400 hover:text-white transition-colors">
+              <span className="sr-only">Close</span>
+              &times;
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Dynamic Background Effect */}
       <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-900/10 via-[#050505] to-[#050505] z-0" />
 
