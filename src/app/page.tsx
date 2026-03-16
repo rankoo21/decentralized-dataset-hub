@@ -1,16 +1,30 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Upload, Database, FileText, Package, AlertCircle } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { Upload, Database, FileText, Package, AlertCircle, Search, Tag, Clock, ArrowRight, LayoutGrid, List } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
+import { useWallet } from "@aptos-labs/wallet-adapter-react";
+
+import { ConnectWalletButton } from "../components/ConnectWalletButton";
+
+const CATEGORIES = ["All", "NLP", "Computer Vision", "Finance", "Audio", "Healthcare", "Other"];
 
 export default function Home() {
+  const { account } = useWallet();
+  const addressStr = account?.address?.toString() || "";
+
   const [datasets, setDatasets] = useState<any[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [datasetName, setDatasetName] = useState("");
   const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("Other");
+  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [viewMode, setViewMode] = useState<"all" | "my">("all");
 
   const fetchDatasets = async () => {
     try {
@@ -35,6 +49,7 @@ export default function Home() {
     formData.append("file", file);
     formData.append("dataset_name", datasetName);
     formData.append("description", description);
+    formData.append("category", category);
 
     try {
       const res = await fetch("/api/datasets", {
@@ -48,6 +63,7 @@ export default function Home() {
         setFile(null);
         setDatasetName("");
         setDescription("");
+        setCategory("Other");
         fetchDatasets();
       } else {
         alert("Upload failed: " + data.error);
@@ -59,72 +75,206 @@ export default function Home() {
     }
   };
 
+  const filteredDatasets = useMemo(() => {
+    return datasets.filter((ds) => {
+      // Wallet address filter for "My Datasets"
+      if (viewMode === "my" && ds.creator_wallet !== addressStr) return false;
+      
+      // Category filter
+      if (selectedCategory !== "All" && ds.category !== selectedCategory) return false;
+      
+      // Search filter
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        return (
+          ds.dataset_name.toLowerCase().includes(query) ||
+          ds.description.toLowerCase().includes(query) ||
+          ds.category?.toLowerCase().includes(query)
+        );
+      }
+      return true;
+    });
+  }, [datasets, viewMode, addressStr, selectedCategory, searchQuery]);
+
   return (
-    <div className="min-h-screen bg-black text-white p-8">
+    <div className="min-h-screen bg-[#050505] text-white">
+      {/* Dynamic Background Effect */}
+      <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-900/10 via-[#050505] to-[#050505] z-0" />
+
       {/* Header */}
-      <header className="flex justify-between items-center mb-12 border-b border-gray-800 pb-6">
+      <header className="relative z-10 border-b border-white/10 bg-black/50 backdrop-blur-md sticky top-0 px-8 py-5 flex justify-between items-center">
         <div className="flex items-center space-x-3">
-          <Database className="w-8 h-8 text-blue-500" />
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+          <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-2 rounded-xl">
+             <Database className="w-6 h-6 text-white" />
+          </div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent tracking-tight">
             AI Dataset Hub
           </h1>
         </div>
-        <button
-          onClick={() => setUploadModal(true)}
-          className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 px-5 py-2.5 rounded-lg font-medium transition-colors"
-        >
-          <Upload className="w-4 h-4" />
-          <span>Upload Dataset</span>
-        </button>
+        <div className="flex items-center space-x-5">
+          <ConnectWalletButton />
+          <button
+            onClick={() => setUploadModal(true)}
+            className="flex items-center space-x-2 bg-white text-black hover:bg-gray-100 px-5 py-2.5 rounded-xl font-semibold shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all active:scale-95"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Upload</span>
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <h2 className="text-2xl font-semibold mb-2">Available Datasets</h2>
-          <p className="text-gray-400">Discover and download datasets stored on the decentralized Shelby Network.</p>
+      <main className="relative z-10 max-w-7xl mx-auto p-8 pt-12">
+        {/* Hero Area */}
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <motion.h2 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-5xl font-extrabold mb-6 tracking-tight leading-tight"
+          >
+            Decentralized Data for <br/>
+            <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+              Next-Gen Intelligence
+            </span>
+          </motion.h2>
+          <motion.p 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="text-lg text-gray-400"
+          >
+            Discover, share, and manage AI datasets permanently anchored on the Aptos network via Shelby Protocol.
+          </motion.p>
         </div>
 
-        {datasets.length === 0 ? (
-          <div className="text-center py-20 border border-gray-800 rounded-2xl bg-gray-900/30">
-            <Package className="w-16 h-16 mx-auto text-gray-600 mb-4" />
-            <h3 className="text-xl font-medium text-gray-300">No Datasets Found</h3>
-            <p className="text-gray-500 mt-2">Be the first to upload an AI dataset to the hub.</p>
+        {/* Toolbar: Search, Filters, Tabs */}
+        <div className="flex flex-col md:flex-row justify-between items-center bg-white/5 border border-white/10 p-2 rounded-2xl mb-10 gap-4 backdrop-blur-sm shadow-xl">
+          
+          {/* Tabs */}
+          <div className="flex bg-black/50 p-1 rounded-xl w-full md:w-auto">
+            <button 
+              onClick={() => setViewMode("all")}
+              className={`flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-medium transition-all ${viewMode === "all" ? "bg-white/10 text-white shadow-sm" : "text-gray-400 hover:text-white"}`}
+            >
+              Explore Hub
+            </button>
+            <button 
+              onClick={() => {
+                if (!addressStr) {
+                  alert("Please connect your wallet first to view your datasets.");
+                  return;
+                }
+                setViewMode("my");
+              }}
+              className={`flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-medium transition-all ${viewMode === "my" ? "bg-blue-500/20 text-blue-400 shadow-sm" : "text-gray-400 hover:text-white"}`}
+            >
+              My Dashboard
+            </button>
           </div>
+
+          {/* Search */}
+          <div className="relative w-full md:max-w-md">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input 
+              type="text"
+              placeholder="Search datasets, categories..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-black/50 border border-white/10 rounded-xl pl-11 pr-4 py-2.5 outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50 transition-all text-sm"
+            />
+          </div>
+        </div>
+
+        {/* Categories */}
+        {viewMode === "all" && (
+          <div className="flex flex-wrap gap-2 mb-10">
+            {CATEGORIES.map(cat => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-4 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                  selectedCategory === cat 
+                  ? "border-blue-500 bg-blue-500/10 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.2)]" 
+                  : "border-white/10 bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Content Area */}
+        {filteredDatasets.length === 0 ? (
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="text-center py-24 border border-white/10 rounded-3xl bg-white/5 backdrop-blur-sm"
+          >
+            <div className="bg-white/5 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Package className="w-10 h-10 text-gray-500" />
+            </div>
+            <h3 className="text-2xl font-semibold text-white mb-2">
+               {viewMode === "my" ? "Dashboard Empty" : "No Datasets Found"}
+            </h3>
+            <p className="text-gray-400 max-w-sm mx-auto">
+               {viewMode === "my" 
+                ? "You haven't uploaded any datasets yet. Click upload to store your first data."
+                : "No datasets matching your criteria were found in the decentralized hub."}
+            </p>
+          </motion.div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <AnimatePresence>
-              {datasets.map((ds) => (
+              {filteredDatasets.map((ds, idx) => (
                 <motion.div
                   key={ds.id}
+                  layout
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="p-6 rounded-2xl border border-gray-800 bg-gray-900/50 hover:border-blue-500/50 transition-colors group cursor-pointer"
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ delay: idx * 0.05 }}
+                  className="group relative flex flex-col p-6 rounded-3xl border border-white/10 bg-black/40 hover:bg-white/[0.03] hover:border-white/20 transition-all duration-300 backdrop-blur-md overflow-hidden"
                 >
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="bg-blue-500/10 p-3 rounded-lg">
-                      <FileText className="w-6 h-6 text-blue-400" />
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl -mr-16 -mt-16 transition-opacity opacity-0 group-hover:opacity-100" />
+                  
+                  <div className="flex justify-between items-start mb-5 relative z-10">
+                    <div className="bg-gradient-to-br from-gray-800 to-gray-900 border border-gray-700 p-3.5 rounded-xl shadow-lg group-hover:from-blue-900/50 group-hover:to-purple-900/50 transition-colors">
+                      <FileText className="w-6 h-6 text-gray-300 group-hover:text-blue-400 transition-colors" />
                     </div>
-                    <span className="text-xs text-gray-500 font-mono">
-                      {(ds.size / 1024 / 1024).toFixed(2)} MB
+                    <span className="inline-flex items-center space-x-1 text-xs font-mono font-medium text-gray-400 bg-white/5 px-2.5 py-1 rounded-md border border-white/5">
+                      <Tag className="w-3 h-3 mr-1" />
+                      {ds.category || "Data"}
                     </span>
                   </div>
                   
-                  <h3 className="text-lg font-bold mb-2 group-hover:text-blue-400 transition-colors">
-                    {ds.dataset_name}
-                  </h3>
-                  <p className="text-sm text-gray-400 mb-4 line-clamp-2">
-                    {ds.description}
-                  </p>
-                  
-                  <div className="pt-4 border-t border-gray-800">
-                    <p className="text-xs text-gray-500 font-mono truncate mb-1">
-                      Creator: {ds.creator_wallet.slice(0, 6)}...{ds.creator_wallet.slice(-4)}
-                    </p>
-                    <p className="text-xs text-gray-500 font-mono truncate">
-                      Blob: {ds.shelby_blob_hash}
+                  <div className="flex-grow relative z-10">
+                    <h3 className="text-xl font-bold mb-3 text-white group-hover:text-blue-400 transition-colors line-clamp-1">
+                      {ds.dataset_name}
+                    </h3>
+                    <p className="text-sm text-gray-400 mb-6 line-clamp-2 leading-relaxed">
+                      {ds.description}
                     </p>
                   </div>
+                  
+                  <div className="pt-5 border-t border-white/10 relative z-10 pb-4">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-xs text-gray-500">Size</span>
+                      <span className="text-xs font-mono text-gray-300">{(ds.size / 1024 / 1024).toFixed(2)} MB</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-gray-500">Downloads</span>
+                      <span className="text-xs font-mono text-gray-300">{ds.downloads}</span>
+                    </div>
+                  </div>
+
+                  <Link href={`/dataset/${ds.id}`} className="relative z-10 mt-auto">
+                    <div className="w-full flex items-center justify-center space-x-2 py-3 bg-white/5 hover:bg-white/10 rounded-xl text-sm font-medium transition-colors border border-transparent hover:border-white/10">
+                      <span>View Details</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </div>
+                  </Link>
+
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -132,84 +282,119 @@ export default function Home() {
         )}
       </main>
 
-      {/* Upload Modal */}
-      {uploadModal && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
+      {/* Upload Modal Container */}
+      <AnimatePresence>
+        {uploadModal && (
           <motion.div 
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="bg-gray-900 border border-gray-700 p-8 rounded-2xl w-full max-w-md shadow-2xl"
+             initial={{ opacity: 0 }}
+             animate={{ opacity: 1 }}
+             exit={{ opacity: 0 }}
+             className="fixed inset-0 z-50 flex items-center justify-center p-4"
           >
-            <h3 className="text-2xl font-bold mb-6">Upload Dataset</h3>
-            <form onSubmit={handleUpload}>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-1">Dataset Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={datasetName}
-                    onChange={(e) => setDatasetName(e.target.value)}
-                    className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2.5 outline-none focus:border-blue-500 transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-1">Description</label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2.5 outline-none focus:border-blue-500 transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-1">File</label>
-                  <input
-                    type="file"
-                    required
-                    onChange={(e) => setFile(e.target.files?.[0] || null)}
-                    className="w-full bg-black border border-gray-700 rounded-lg px-4 py-2 outline-none file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm text-sm text-gray-400 file:bg-blue-600 file:text-white"
-                  />
-                </div>
+            {/* Backdrop */}
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !isUploading && setUploadModal(false)} />
+            
+            <motion.div 
+              initial={{ scale: 0.95, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 20 }}
+              className="bg-[#0f0f11] border border-white/10 p-8 rounded-3xl w-full max-w-lg shadow-2xl relative z-10"
+            >
+              <div className="mb-6">
+                <h3 className="text-2xl font-bold text-white mb-2">Publish Dataset</h3>
+                <p className="text-sm text-gray-400">Store your ML data permanently on Shelby Protocol.</p>
               </div>
-              
-              <div className="mt-8 flex space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setUploadModal(false)}
-                  className="flex-1 py-2.5 rounded-lg border border-gray-700 hover:bg-gray-800 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isUploading}
-                  className="flex-1 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
-                >
-                  {isUploading ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Uploading...</span>
-                    </>
-                  ) : (
-                    <span>Upload to Shelby</span>
-                  )}
-                </button>
-              </div>
-              
-              {isUploading && (
-                <div className="mt-4 flex items-start space-x-2 text-yellow-500/80 bg-yellow-500/10 p-3 rounded-lg">
-                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                  <p className="text-xs">
-                    Please keep this window open. The file is being chunked and committed to the Aptos blockchain via Shelby.
-                  </p>
+
+              <form onSubmit={handleUpload}>
+                <div className="space-y-5">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Name</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Llama-3 Fine-tuning Corpus"
+                      value={datasetName}
+                      onChange={(e) => setDatasetName(e.target.value)}
+                      className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Description</label>
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="Describe what's inside this dataset..."
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-gray-600 resize-none"
+                    />
+                  </div>
+                  <div className="flex gap-4">
+                    <div className="flex-1">
+                      <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Category</label>
+                      <select 
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                        className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500 transition-all text-white appearance-none"
+                      >
+                        {CATEGORIES.filter(c => c !== "All").map(cat => (
+                           <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Data File</label>
+                    <div className="relative border-2 border-dashed border-white/10 rounded-xl p-6 hover:border-blue-500/50 transition-colors bg-white/[0.02]">
+                      <input
+                        type="file"
+                        required
+                        onChange={(e) => setFile(e.target.files?.[0] || null)}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                      <div className="flex flex-col items-center justify-center text-center">
+                        <Upload className="w-8 h-8 text-gray-500 mb-3" />
+                        <p className="text-sm font-medium text-gray-300">
+                          {file ? file.name : "Click to browse or drag file here"}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : "Any file type supported by Shelby"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              )}
-            </form>
+                
+                <div className="mt-8 flex space-x-3">
+                  <button
+                    type="button"
+                    onClick={() => !isUploading && setUploadModal(false)}
+                    className="flex-1 py-3 rounded-xl border border-white/10 text-gray-300 hover:bg-white/5 hover:text-white transition-colors font-medium text-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isUploading || !addressStr}
+                    className="flex-[2] py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 text-sm font-semibold shadow-lg"
+                  >
+                    {isUploading ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <span>Anchoring to Chain...</span>
+                      </>
+                    ) : (
+                      <>
+                        {!addressStr ? <span>Wallet Not Connected</span> : <span>Upload & Anchor</span>}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
           </motion.div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 }

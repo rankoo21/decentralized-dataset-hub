@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { uploadDatasetToShelby } from "@/lib/shelby-service";
-
-// In-memory mock DB for metadata (Replace with Prisma/Postgres or similar eventually)
-let datasetsDB: any[] = []; 
+import { datasetsDB } from "@/lib/db";
 
 export async function POST(request: Request) {
   try {
@@ -10,6 +8,7 @@ export async function POST(request: Request) {
     const file = formData.get("file") as File;
     const datasetName = formData.get("dataset_name") as string;
     const description = formData.get("description") as string;
+    const category = formData.get("category") as string || "Other";
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
@@ -35,6 +34,7 @@ export async function POST(request: Request) {
       description: description || "No description provided.",
       creator_wallet: shelbyResult.creatorAddress,
       file_type: file.type || "application/octet-stream",
+      category,
       size: file.size,
       timestamp: new Date().toISOString(),
       shelby_blob_hash: shelbyResult.blobName,
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     };
 
     // Save to Mock DB
-    datasetsDB.push(metadata);
+    datasetsDB.unshift(metadata);
 
     return NextResponse.json({ 
         success: true, 
