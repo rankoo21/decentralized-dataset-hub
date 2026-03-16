@@ -112,7 +112,6 @@ export default function Home() {
           </h1>
         </div>
         <div className="flex items-center space-x-5">
-          <ConnectWalletButton />
           <button
             onClick={() => setUploadModal(true)}
             className="flex items-center space-x-2 bg-white text-black hover:bg-gray-100 px-5 py-2.5 rounded-xl font-semibold shadow-[0_0_20px_rgba(255,255,255,0.1)] transition-all active:scale-95"
@@ -120,6 +119,7 @@ export default function Home() {
             <Upload className="w-4 h-4" />
             <span>Upload</span>
           </button>
+          <ConnectWalletButton />
         </div>
       </header>
 
@@ -141,10 +141,51 @@ export default function Home() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-lg text-gray-400"
+            className="text-lg text-gray-400 mb-10"
           >
             Discover, share, and manage AI datasets permanently anchored on the Aptos network via Shelby Protocol.
           </motion.p>
+          
+          {/* Global Network Stats */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="flex flex-col sm:flex-row justify-center gap-6 max-w-3xl mx-auto"
+          >
+             <div className="bg-white/5 border border-white/10 rounded-2xl px-6 py-4 backdrop-blur-md flex items-center space-x-4 shadow-lg w-full sm:w-auto">
+                <div className="bg-blue-500/20 p-2.5 rounded-xl border border-blue-500/30">
+                   <Database className="w-5 h-5 text-blue-400" />
+                </div>
+                <div className="text-left">
+                   <p className="text-xs text-gray-400 uppercase tracking-wider mb-0.5">Total Data Secured</p>
+                   <p className="text-xl font-bold text-white">124.8 <span className="text-sm text-gray-500">TB</span></p>
+                </div>
+             </div>
+
+             <div className="bg-white/5 border border-white/10 rounded-2xl px-6 py-4 backdrop-blur-md flex items-center space-x-4 shadow-lg w-full sm:w-auto">
+                <div className="bg-purple-500/20 p-2.5 rounded-xl border border-purple-500/30">
+                   <Package className="w-5 h-5 text-purple-400" />
+                </div>
+                <div className="text-left">
+                   <p className="text-xs text-gray-400 uppercase tracking-wider mb-0.5">Anchored Datasets</p>
+                   <p className="text-xl font-bold text-white">8,432</p>
+                </div>
+             </div>
+
+             <div className="bg-white/5 border border-white/10 rounded-2xl px-6 py-4 backdrop-blur-md flex items-center space-x-4 shadow-lg w-full sm:w-auto">
+                <div className="bg-green-500/20 p-2.5 rounded-xl border border-green-500/30">
+                   <div className="relative">
+                      <div className="w-5 h-5 rounded-full border-2 border-green-400" />
+                      <div className="absolute inset-0 m-auto w-2 h-2 bg-green-400 rounded-full animate-ping" />
+                   </div>
+                </div>
+                <div className="text-left">
+                   <p className="text-xs text-gray-400 uppercase tracking-wider mb-0.5">Network Status</p>
+                   <p className="text-xl font-bold text-green-400">128 Nodes</p>
+                </div>
+             </div>
+          </motion.div>
         </div>
 
         {/* Toolbar: Search, Filters, Tabs */}
